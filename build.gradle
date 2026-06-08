@@ -1,0 +1,78 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        maven { url uri('local-maven') }
+        maven {
+            name = "forge"
+            url = "https://files.minecraftforge.net/maven"
+        }
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:1.0.4'
+    }
+}
+
+apply plugin: 'forge'
+
+sourceCompatibility = '1.6'
+targetCompatibility = '1.6'
+
+version = "1.0"
+group = "org.Example"
+archivesBaseName = "Example"
+
+minecraft {
+    version = "1.6.4-9.11.1.964"
+    // 注释掉 AccessTransformer（不需要）
+    // accessTransformer("src/main/resources/example_at.cfg")
+}
+
+repositories {
+    maven { url "https://cursemaven.com" }
+}
+
+dependencies {
+}
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+
+    inputs.property "version", project.version
+
+    from(sourceSets.main.resources.srcDirs) {
+        include 'mcmod.info'
+        expand 'version': project.version
+    }
+    from(sourceSets.main.resources.srcDirs) {
+        exclude 'mcmod.info'
+    }
+}
+
+jar {
+    manifest {
+        attributes(
+                "FMLCorePlugin": "com.example.MinecraftModifier",
+                "FMLCorePluginContainsFMLMod": "true"
+        )
+    }
+}
+
+task deobfJar(type: Jar) {
+    from sourceSets.main.output
+    classifier = 'dev'
+}
+
+artifacts {
+    archives deobfJar
+}
+
+// ========== 关键修复：让反混淆任务使用 JDK 7 ==========
+import net.minecraftforge.gradle.tasks.ProcessJarTask
+
+afterEvaluate {
+    tasks.withType(ProcessJarTask) {
+        // 强制使用 JDK 7 的 java 可执行文件
+        executable = 'C:\\Program Files\\Java\\jdk1.7.0_80\\bin\\java.exe'
+        jvmArgs '-Xmx1024m'
+    }
+}
